@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Happy Birthday Imane 🌷</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --pink:#FF3D8B;--yellow:#FFD600;--purple:#7C3AED;
+  --cyan:#00D4FF;--orange:#FF6B2B;--green:#2ECC71;
+  --dark:#0D0D1A;--card:#16162A;--border:#2a2a4a;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--dark);color:#fff;min-height:100vh;overflow-x:hidden;}
+canvas#confetti{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;}
+
+.screen{display:none;min-height:100vh;padding:28px 18px 48px;flex-direction:column;align-items:center;}
+.screen.active{display:flex;animation:fadeUp .5s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+/* This only triggers for screens smaller than 600px */
+@media (max-width: 600px) {
+    #card {
+        width: 95%;      /* Make the card wider on small screens */
+        padding: 15px;   /* Reduce padding */
+    }
+    #msgDisplay {
+        font-size: 1rem; /* Adjust font size for readability */
+    }
+}
+/* INTRO */
+#screen-intro{justify-content:center;background:radial-gradient(ellipse at 60% 30%,#3a1060 0%,#0D0D1A 70%);}
+.intro-emoji{font-size:80px;text-align:center;display:block;margin-bottom:16px;animation:floatY 2.5s ease-in-out infinite;}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.intro-title{font-family:'Playfair Display',serif;font-size:38px;font-weight:900;text-align:center;line-height:1.1;margin-bottom:12px;}
+.intro-title span{color:var(--pink);}
+.intro-sub{font-size:15px;color:#ccc;text-align:center;line-height:1.6;margin-bottom:36px;}
+
+/* QUESTION */
+#screen-question{justify-content:center;background:radial-gradient(ellipse at 40% 60%,#1a0a30 0%,#0D0D1A 70%);}
+.q-label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin-bottom:16px;text-align:center;}
+.q-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;text-align:center;margin-bottom:28px;line-height:1.3;}
+.choices{display:flex;flex-direction:column;gap:12px;width:100%;max-width:340px;}
+.choice-btn{
+  padding:16px 20px;background:#1e1e38;border:1.5px solid var(--border);border-radius:16px;
+  color:#fff;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:500;cursor:pointer;
+  display:flex;align-items:center;gap:12px;transition:transform .15s,border-color .2s,background .2s;
+}
+.choice-btn:active{transform:scale(.97);}
+.choice-icon{font-size:24px;}
+.choice-btn.correct{background:#0f3d1f;border-color:var(--green);color:#00E676;}
+.choice-btn.wrong{background:#3d0f1a;border-color:var(--pink);animation:shake .4s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+/* PUZZLE */
+#screen-puzzle{justify-content:flex-start;padding-top:28px;background:radial-gradient(ellipse at 50% 20%,#1a0f3a 0%,#0D0D1A 70%);}
+.puzzle-header{width:100%;max-width:360px;margin-bottom:14px;}
+.puzzle-header h2{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:4px;}
+.puzzle-header p{font-size:13px;color:#aaa;}
+.prog-track{width:100%;height:5px;background:#1e1e38;border-radius:99px;overflow:hidden;margin-top:10px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--yellow));border-radius:99px;transition:width .4s ease;}
+.puzzle-area{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+
+/* BOARD */
+.puzzle-board{
+  width:100%;aspect-ratio:1;
+  display:grid;grid-template-columns:repeat(3,1fr);
+  border-radius:16px;overflow:hidden;
+  border:2px solid var(--border);
+  position:relative;
+}
+.puzzle-cell{
+  position:relative;cursor:pointer;overflow:hidden;
+  background:#111128;border:1px solid #1a1a30;
+  transition:transform .15s;
+}
+.puzzle-cell:active{transform:scale(.93);}
+.puzzle-cell.placed{cursor:default;}
+.puzzle-cell.placed:active{transform:none;}
+.cell-icon{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:24px;transition:opacity .3s;
+}
+.cell-reveal{
+  position:absolute;inset:0;
+  background-size:300% 300%;
+  opacity:0;transition:opacity .5s ease;
+}
+.puzzle-cell.placed .cell-reveal{opacity:1;}
+.puzzle-cell.placed .cell-icon{opacity:0;}
+.puzzle-cell:not(.placed)::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,.05) 50%,transparent 60%);
+  animation:shimmer 2.5s infinite;
+}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(200%)}}
+
+.meta-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;width:100%;}
+.meta-tag{font-size:12px;color:#888;background:#1a1a2e;padding:5px 11px;border-radius:99px;border:1px solid var(--border);}
+
+/* TRAY */
+.piece-tray{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;}
+.tray-piece{
+  aspect-ratio:1;background:#1e1e38;border:1.5px solid var(--border);
+  border-radius:12px;cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .15s,border-color .2s,opacity .2s;
+}
+.tray-piece:active{transform:scale(.9);}
+.tray-piece.used{opacity:.18;cursor:default;pointer-events:none;}
+.tray-piece.selected{border-color:var(--yellow);box-shadow:0 0 0 2px var(--yellow);transform:scale(1.07);}
+.tray-bg{position:absolute;inset:0;background-size:300% 300%;}
+.tray-num{
+  position:absolute;bottom:4px;right:6px;
+  font-size:10px;color:rgba(255,255,255,.4);font-weight:600;
+}
+
+/* BUTTONS */
+.btn{display:block;width:100%;padding:15px;border-radius:14px;border:none;
+  font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;
+  transition:transform .15s,opacity .15s;margin-bottom:10px;letter-spacing:.3px;}
+.btn:active{transform:scale(.97);opacity:.9;}
+.btn-primary{background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;}
+.btn-outline{background:transparent;border:1.5px solid #3a2a6a;color:#ccc;}
+
+#msgDisplay {
+  font-family: 'Georgia', serif; /* Or a nice cursive font */
+  font-style: italic;
+  line-height: 1.6;
+  padding: 20px;
+  background: #fff5f8; /* Soft pinkish tint */
+  border-radius: 10px;
+  border: 2px solid #ffccd5;
+  color: #333;
+}
+/* MODAL */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.88);
+  display:none;align-items:center;justify-content:center;
+  z-index:1000;padding:24px;
+}
+.modal-overlay.active{display:flex;animation:fadeUp .4s ease both;}
+.modal-box{
+  background:var(--card);border:1.5px solid #3a2a6a;
+  border-radius:28px;padding:28px 22px;width:100%;max-width:340px;text-align:center;
+}
+.modal-anim{font-size:52px;display:block;margin-bottom:12px;animation:floatY 1s ease-in-out infinite;}
+.modal-title{font-family:'Playfair Display',serif;font-size:26px;font-weight:900;color:var(--yellow);margin-bottom:8px;}
+.modal-sub{font-size:14px;color:#aaa;margin-bottom:20px;line-height:1.5;}
+.msg-display{
+  background:#0f0f20;border:1px dashed #4a3a7a;border-radius:14px;
+  padding:16px;font-size:14px;color:#e0d0ff;line-height:1.7;
+  min-height:72px;text-align:left;font-style:italic;margin-bottom:18px;white-space:pre-wrap;
+}
+.msg-display.empty{color:#555;font-style:normal;}
+.msg-editor{display:none;flex-direction:column;gap:10px;width:100%;}
+.msg-editor.active{display:flex;}
+.msg-textarea{
+  background:#0f0f20;border:1.5px solid #3a2a6a;border-radius:12px;
+  padding:14px;color:#e0d0ff;font-family:'DM Sans',sans-serif;
+  font-size:14px;line-height:1.6;min-height:100px;resize:none;
+  outline:none;width:100%;
+}
+.msg-textarea:focus{border-color:var(--pink);}
+.char-count{font-size:11px;color:#555;text-align:right;}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:34px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:#1e1e38;color:#fff;padding:11px 22px;
+  border-radius:99px;font-size:13px;font-weight:600;
+  z-index:9998;transition:transform .3s ease;
+  white-space:nowrap;border:1px solid #3a2a6a;
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* PARTICLES */
+.particles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.particle{position:absolute;border-radius:50%;opacity:.05;animation:rise linear infinite;}
+@keyframes rise{from{transform:translateY(110vh)}to{transform:translateY(-10vh)}}
+.z1{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center;}
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+<div class="particles" id="particles"></div>
+<div class="toast" id="toast"></div>
+
+<!-- INTRO -->
+<div class="screen active" id="screen-intro">
+<div class="z1" style="justify-content:center;min-height:100vh;">
+  <span class="intro-emoji">🌷</span>
+  <h1 class="intro-title">Happy Birthday<br><span>Imane</span> 🎂</h1>
+  <p class="intro-sub">A special puzzle is waiting for you.<br>Solve it to unlock a secret message </p>
+  <div style="width:100%;max-width:320px;">
+    <button class="btn btn-primary" onclick="goTo('screen-question')">Start </button>
+  </div>
+</div>
+</div>
+
+<!-- QUESTION -->
+<div class="screen" id="screen-question">
+<div class="z1" style="justify-content:center;min-height:100vh;">
+  <p class="q-label">🌸 Question before the puzzle</p>
+  <h2 class="q-title">What does Imane<br>love the most? 💭</h2>
+  <div class="choices" id="choicesWrap">
+    <button class="choice-btn" onclick="answerQ(this,false)"><span class="choice-icon">🌹</span> Roses</button>
+    <button class="choice-btn" onclick="answerQ(this,true)"><span class="choice-icon">🌷</span> Tulips</button>
+    <button class="choice-btn" onclick="answerQ(this,false)"><span class="choice-icon">🌻</span> Sunflowers</button>
+    <button class="choice-btn" onclick="answerQ(this,false)"><span class="choice-icon">🌸</span> Cherry Blossoms</button>
+  </div>
+</div>
+</div>
+
+<!-- PUZZLE -->
+<div class="screen" id="screen-puzzle">
+<div class="z1">
+  <div class="puzzle-header">
+    <h2>Build the Puzzle 🌷</h2>
+    <p>Pick a piece from the tray → tap its matching cell.</p>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+  <div class="puzzle-area">
+    <div class="puzzle-board" id="board"></div>
+    <div class="meta-row">
+      <span class="meta-tag">🌷 Tulip Fields — Netherlands</span>
+      <span class="meta-tag" id="countTag">0 / 9</span>
+    </div>
+    <div class="piece-tray" id="tray"></div>
+  </div>
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+<div class="modal-box">
+  <span class="modal-anim">🎉</span>
+  <div class="modal-title">Puzzle Solved!</div>
+  <p class="modal-sub">You found Imane's favorite flower 🌷<br>Your secret message is ready…</p>
+  <div id="msgView">
+    <div class="msg-display" id="msgDisplay"></div>
+   
+    
+  </div>
+  <div class="msg-editor" id="msgEditor">
+   
+    <div class="char-count"><span id="charCount">0</span> / 300</div>
+    
+   
+  </div>
+</div>
+</div>
+
+<script>
+// PARTICLES
+(function(){
+  const p=document.getElementById('particles');
+  const colors=['#FF3D8B','#FFD600','#7C3AED','#00D4FF','#FF6B2B'];
+  for(let i=0;i<18;i++){
+    const d=document.createElement('div');d.className='particle';
+    const s=20+Math.random()*70;
+    d.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;background:${colors[~~(Math.random()*colors.length)]};animation-duration:${10+Math.random()*14}s;animation-delay:-${Math.random()*14}s;bottom:-80px;`;
+    p.appendChild(d);
+  }
+})();
+
+// TOAST
+function toast(msg,ms=2200){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms);
+}
+
+// NAV
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// QUESTION
+const CORRECT_IDX=1;
+function answerQ(btn,correct){
+  const all=[...document.querySelectorAll('.choice-btn')];
+  all.forEach(b=>b.onclick=null);
+  if(correct){
+    btn.classList.add('correct');
+    launchConfetti(60);
+    toast('🌷 Correct! Now build the puzzle!');
+    setTimeout(()=>{goTo('screen-puzzle');initPuzzle();},1700);
+  } else {
+    btn.classList.add('wrong');
+    toast('❌ Not quite! Try again ');
+    setTimeout(()=>{
+      all.forEach((b,i)=>{
+        b.classList.remove('wrong','correct');
+        b.onclick=()=>answerQ(b,i===CORRECT_IDX);
+      });
+    },1000);
+  }
+}
+
+// PUZZLE ENGINE
+const GRID=3,TOTAL=9;
+let placed=new Array(TOTAL).fill(false);
+let selectedSlot=null;
+let savedMsg='';
+let tulipURL='';
+
+function makeTulipImage(px){
+  const c=document.createElement('canvas');
+  c.width=px;c.height=px;
+  const ctx=c.getContext('2d');
+
+  // Sky gradient
+  const sky=ctx.createLinearGradient(0,0,0,px*.48);
+  sky.addColorStop(0,'#5aaddb');sky.addColorStop(1,'#c8e8f5');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,px,px*.48);
+
+  // Clouds
+  ctx.fillStyle='rgba(255,255,255,.82)';
+  [[.18,.11,.07],[.27,.09,.09],[.36,.12,.06],[.62,.14,.06],[.7,.12,.08],[.78,.15,.05]].forEach(([cx,cy,r])=>{
+    ctx.beginPath();ctx.arc(cx*px,cy*px,r*px,0,Math.PI*2);ctx.fill();
+  });
+
+  // Ground
+  const grd=ctx.createLinearGradient(0,px*.47,0,px);
+  grd.addColorStop(0,'#5a8f3c');grd.addColorStop(1,'#2d5a1b');
+  ctx.fillStyle=grd;ctx.fillRect(0,px*.46,px,px*.54);
+
+  // Tulip rows
+  const rows=[
+    {y:.5,h:.15,clrs:['#e63946','#c1121f','#e63946','#ff6b6b']},
+    {y:.62,h:.13,clrs:['#FFD600','#ffa500','#ffe566','#FFD600']},
+    {y:.72,h:.12,clrs:['#FF3D8B','#c9184a','#ff6eb4','#FF3D8B']},
+    {y:.81,h:.11,clrs:['#9b5de5','#7c3aed','#c084fc','#9b5de5']},
+    {y:.89,h:.10,clrs:['#e63946','#FFD600','#FF3D8B','#00cfcf']},
+  ];
+  const cols=22;
+  rows.forEach(({y,h,clrs})=>{
+    for(let i=0;i<cols;i++){
+      const x=(i/cols)*px, w=px/cols;
+      const by=y*px, bh=h*px;
+      const col=clrs[i%clrs.length];
+      // stem
+      ctx.strokeStyle='#2d6a4f';ctx.lineWidth=Math.max(1.5,w*.2);
+      ctx.beginPath();ctx.moveTo(x+w/2,by+bh*.9);ctx.lineTo(x+w/2,by+bh*1.5);ctx.stroke();
+      // main petal
+      ctx.fillStyle=col;
+      ctx.beginPath();ctx.ellipse(x+w/2,by+bh*.4,w*.42,bh*.52,0,0,Math.PI*2);ctx.fill();
+      // highlight
+      ctx.fillStyle='rgba(255,255,255,.2)';
+      ctx.beginPath();ctx.ellipse(x+w/2-w*.1,by+bh*.22,w*.13,bh*.18,-.3,0,Math.PI*2);ctx.fill();
+    }
+  });
+
+  // Windmill
+  const wx=px*.8, wy=px*.32;
+  ctx.fillStyle='#4a4a5a';
+  ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(wx-px*.025,wy+px*.22);ctx.lineTo(wx+px*.025,wy+px*.22);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#5a5a72';ctx.fillRect(wx-px*.04,wy+px*.05,px*.08,px*.06);
+  // blades
+  ctx.fillStyle='rgba(180,180,200,.85)';
+  [[0,-1],[1,0],[0,1],[-1,0]].forEach(([dx,dy])=>{
+    ctx.save();ctx.translate(wx,wy);ctx.rotate(Math.atan2(dy,dx));
+    ctx.beginPath();ctx.ellipse(px*.045,0,px*.012,px*.048,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  });
+  ctx.fillStyle='#888';ctx.beginPath();ctx.arc(wx,wy,px*.012,0,Math.PI*2);ctx.fill();
+
+  return c.toDataURL();
+}
+
+function initPuzzle(){
+  placed=new Array(TOTAL).fill(false);
+  selectedSlot=null;
+  updateMeta();
+
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  const tray=document.getElementById('tray');
+  tray.innerHTML='';
+
+  const size=Math.min(window.innerWidth-36,360);
+  if(!tulipURL) tulipURL=makeTulipImage(size*3);
+
+  // Piece order in tray (shuffled)
+  const order=[...Array(TOTAL).keys()].sort(()=>Math.random()-.5);
+
+  // Board cells
+  for(let i=0;i<TOTAL;i++){
+    const c=document.createElement('div');
+    c.className='puzzle-cell';
+    c.dataset.idx=i;
+
+    const col=i%GRID, row=Math.floor(i/GRID);
+    const bpX=(col/(GRID-1)*100)+'%', bpY=(row/(GRID-1)*100)+'%';
+
+    // faded bg hint
+    const icon=document.createElement('div');
+    icon.className='cell-icon';
+    icon.textContent=['🌷','🌸','🌺','🏵️','🌼','💐','🌹','🪷','✨'][i];
+    c.appendChild(icon);
+
+    const rev=document.createElement('div');
+    rev.className='cell-reveal';
+    rev.style.cssText=`background-image:url('${tulipURL}');background-size:${GRID*100}% ${GRID*100}%;background-position:${bpX} ${bpY};`;
+    c.appendChild(rev);
+
+    c.onclick=()=>handleCellTap(i);
+    board.appendChild(c);
+  }
+
+  // Tray pieces (shuffled)
+  order.forEach((pieceIdx,slot)=>{
+    const col=pieceIdx%GRID, row=Math.floor(pieceIdx/GRID);
+    const bpX=(col/(GRID-1)*100)+'%', bpY=(row/(GRID-1)*100)+'%';
+
+    const tp=document.createElement('div');
+    tp.className='tray-piece';
+    tp.dataset.piece=pieceIdx;
+    tp.dataset.slot=slot;
+
+    const bg=document.createElement('div');
+    bg.className='tray-bg';
+    bg.style.cssText=`background-image:url('${tulipURL}');background-size:${GRID*100}% ${GRID*100}%;background-position:${bpX} ${bpY};`;
+    tp.appendChild(bg);
+
+    const num=document.createElement('div');
+    num.className='tray-num';
+    num.textContent=slot+1;
+    tp.appendChild(num);
+
+    tp.onclick=()=>handleTrayTap(slot);
+    tray.appendChild(tp);
+  });
+}
+
+function handleTrayTap(slot){
+  const tray=document.getElementById('tray');
+  const tp=tray.children[slot];
+  if(!tp||tp.classList.contains('used')) return;
+  tray.querySelectorAll('.tray-piece').forEach(t=>t.classList.remove('selected'));
+  if(selectedSlot===slot){selectedSlot=null;return;}
+  tp.classList.add('selected');
+  selectedSlot=slot;
+  toast('Now tap a cell on the board 👆');
+}
+
+function handleCellTap(cellIdx){
+  if(selectedSlot===null){toast('Pick a piece from the tray first! 👇');return;}
+  if(placed[cellIdx]){toast('This cell is already filled ');return;}
+
+  const tray=document.getElementById('tray');
+  const tp=tray.children[selectedSlot];
+  const pieceIdx=parseInt(tp.dataset.piece);
+
+  const cells=document.getElementById('board').querySelectorAll('.puzzle-cell');
+  const cell=cells[cellIdx];
+
+  if(pieceIdx===cellIdx){
+    // CORRECT
+    placed[cellIdx]=true;
+    tp.classList.add('used');tp.classList.remove('selected');
+    selectedSlot=null;
+    cell.classList.add('placed');
+    launchConfetti(28);
+    toast('✅ Perfect fit!');
+    updateMeta();
+    if(placed.every(Boolean)) setTimeout(showModal,700);
+  } else {
+    // WRONG
+    cell.style.animation='shake .4s ease';
+    setTimeout(()=>cell.style.animation='',500);
+    toast('❌ Wrong spot! Try another cell.');
+  }
+}
+
+function updateMeta(){
+  const done=placed.filter(Boolean).length;
+  document.getElementById('progFill').style.width=(done/TOTAL*100)+'%';
+  document.getElementById('countTag').textContent=`${done} / ${TOTAL}`;
+}
+
+/// MODAL & BIRTHDAY CARD LOGIC
+const BIRTHDAY_MESSAGE = "Happy Birthday! I wish you a long life full of happiness. You’ve become one of the best people I know. Even though we haven’t known each other for very long, it feels like I’ve known you forever. You’re amazing.";
+
+function showModal() {
+  // Trigger the celebration!
+  launchConfetti(160); 
+  
+  // Show the modal container
+  document.getElementById('modal').classList.add('active');
+  
+  // Fill the card with your message
+  renderBirthdayCard();
+}
+
+function renderBirthdayCard() {
+  const display = document.getElementById('msgDisplay');
+  
+  // Set the heart-felt text
+  display.textContent = BIRTHDAY_MESSAGE;
+  display.classList.remove('empty');
+  
+  // Ensure the view is visible and the old editor is hidden/disabled
+  document.getElementById('msgView').style.display = 'block';
+  if (document.getElementById('msgEditor')) {
+    document.getElementById('msgEditor').classList.remove('active');
+  }
+}
+
+function resetGame() {
+  document.getElementById('modal').classList.remove('active');
+  goTo('screen-intro');
+}
+
+// Note: Editor functions (openEditor, saveMsg, etc.) are no longer 
+// needed since the message is now a permanent birthday wish.
+
+// CONFETTI
+function launchConfetti(n){
+  const cv=document.getElementById('confetti');
+  const ctx=cv.getContext('2d');
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  const colors=['#FF3D8B','#FFD600','#7C3AED','#00D4FF','#FF6B2B','#00E676','#fff','#ff9de2'];
+  let ps=[];
+  for(let i=0;i<n;i++) ps.push({
+    x:Math.random()*cv.width,y:-10-Math.random()*180,
+    w:7+Math.random()*9,h:5+Math.random()*7,
+    color:colors[~~(Math.random()*colors.length)],
+    vx:(Math.random()-.5)*5,vy:2+Math.random()*4,
+    rot:Math.random()*360,vr:(Math.random()-.5)*10
+  });
+  let raf;
+  (function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+      p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.vy+=.06;
+    });
+    ps=ps.filter(p=>p.y<cv.height+20);
+    if(ps.length) raf=requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+</script>
+</body>
+</html>
